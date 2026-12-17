@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Imaginary Film Festival</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#f3ece4; --bg1:#faf6f0; --bg2:#efe3d8;
+    --accent:#c23a3a; --accent-2:#d24c2a; --text:#3a2420; --muted:#8a6f66;
+    --panel:rgba(255,255,255,.82); --line:rgba(120,50,40,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--text);
+    font-family:'Noto Sans JP',system-ui,-apple-system,'Hiragino Sans',sans-serif;
+    background:linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 100%);
+    -webkit-tap-highlight-color:transparent;}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block;touch-action:none;cursor:grab}
+  header{position:fixed;top:max(18px,env(safe-area-inset-top));left:16px;right:16px;text-align:center;pointer-events:none}
+  h1{margin:0;font-weight:700;letter-spacing:2px;
+     font-size:clamp(30px,5.4vw,52px);color:var(--accent);text-shadow:none}
+  .sub{margin-top:4px;color:var(--muted);font-size:13px;letter-spacing:.5px}
+  .controls{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);
+    display:flex;gap:8px;padding:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);max-width:calc(100vw - 32px)}
+  .controls button{appearance:none;border:0;border-radius:999px;padding:11px 18px;font:700 14px/1 inherit;
+    font-family:inherit;color:var(--text);background:rgba(255,255,255,.07);cursor:pointer;white-space:nowrap;
+    transition:background .2s, transform .15s, opacity .2s}
+  .controls button:hover{background:rgba(255,255,255,.14)}
+  .controls button:active{transform:scale(.96)}
+  .controls button.primary{background:linear-gradient(180deg,#ffa647,#f06a0a);color:#2a1100;box-shadow:0 4px 18px rgba(255,120,20,.35)}
+  .controls button.primary:hover{background:linear-gradient(180deg,#ffb865,#ff7a1a)}
+  .controls button:disabled{opacity:.45;cursor:default;transform:none}
+  #hint{position:fixed;left:0;top:0;pointer-events:none;padding:7px 13px;border-radius:999px;
+    background:linear-gradient(180deg,#ffc061,#ff7d0f);color:#2b1000;font-weight:900;font-size:13px;
+    box-shadow:0 0 0 3px rgba(255,170,60,.25),0 6px 22px rgba(255,120,0,.55);white-space:nowrap;opacity:0;
+    transform:translate(-50%,-50%);will-change:transform,opacity}
+  #hint::before{content:'✦ ';}
+  #result{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 66px);
+    transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .35s, transform .35s;
+    display:flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);white-space:nowrap}
+  #result.show{opacity:1;transform:translate(-50%,0)}
+  #result .tag{padding:6px 11px;border-radius:999px;font-weight:900;font-size:12px;color:#1c0c00;background:var(--tag,#ffb347)}
+  #result b{font-size:16px} #result span.ja{color:var(--muted);font-size:14px}
+  #toast{position:fixed;left:50%;top:calc(max(18px,env(safe-area-inset-top)) + 84px);transform:translate(-50%,-8px);
+    opacity:0;transition:opacity .3s, transform .3s;pointer-events:none;max-width:min(520px,calc(100vw - 32px));
+    padding:9px 16px;border-radius:12px;font-size:13px;text-align:center;background:rgba(10,4,20,.8);border:1px solid var(--line)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #drop{position:fixed;inset:12px;border:2px dashed rgba(255,160,60,.7);border-radius:20px;display:grid;place-items:center;
+    background:rgba(20,8,30,.6);font-size:18px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+  #drop.show{opacity:1}
+  #fallback{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:24px}
+  @media (max-width:520px){
+    .controls button{padding:10px 13px;font-size:13px}
+    .sub{font-size:12px}
+  }
+  /* Embedded in the portfolio (?embed=1): only the booklet, on the host page's own background. */
+  html.embed, html.embed body{ background:transparent !important; }
+  html.embed header, html.embed .controls, html.embed #toast, html.embed #drop, html.embed #fallback{ display:none !important; }
+  html.embed #hint{ background:var(--hint-bg, rgba(16,22,20,.78)); color:var(--hint-fg, #fff); box-shadow:none; font-weight:600; letter-spacing:.02em; }
+  html.embed #hint::before{ content:''; }
+  html.embed #result{ bottom:max(10px, env(safe-area-inset-bottom)); background:var(--hint-bg, rgba(16,22,20,.74)); border-color:transparent; color:var(--hint-fg, #fff); }
+  html.embed #result span.ja{ color:inherit; opacity:.8; }
+  html.embed #stage{ opacity:0; }   /* stays hidden until the real images are on the booklet */
+  html.embed.tex-ready #stage{ opacity:1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"><div id="fallback" data-k="loading"></div></div>
+<header><h1>Imaginary Film Festival</h1><div class="sub" data-k="sub"></div></header>
+<nav class="controls">
+  <button id="btnPrev" type="button" data-k="prev"></button>
+  <button id="btnNext" class="primary" type="button" data-k="next"></button>
+  <button id="btnClose" type="button" data-k="close"></button>
+  <button id="btnView" type="button" data-k="view"></button>
+</nav>
+<script>
+/* UI strings (English / Japanese). The portfolio passes ?lang=en|ja and posts {type:'aki-lang', lang} on change. */
+window.BOOK_I18N = {
+  en: { loading:'Opening the booklet…', loadFail:'3D could not load: this page needs an internet connection to fetch Three.js from a CDN.<br>Check your connection and refresh.',
+        sub:'Drag to rotate · Scroll to zoom · Click a page to turn it',
+        prev:'Previous page', next:'Next page', close:'Close booklet', view:'Reset view' },
+  ja: { loading:'冊子を開いています…', loadFail:'3Dを読み込めませんでした。Three.jsをCDNから取得するため、インターネット接続が必要です。<br>接続を確認して再読み込みしてください。',
+        sub:'ドラッグで回転 · スクロールでズーム · ページをクリックしてめくる',
+        prev:'前のページ', next:'次のページ', close:'冊子を閉じる', view:'視点をリセット' } };
+(function(){ const q = new URLSearchParams(location.search), l = q.get('lang');
+  if (q.has('embed')) document.documentElement.classList.add('embed');
+  window.bookLang = l === 'ja' || l === 'jp' ? 'ja' : 'en';
+  window.bookT = k => window.BOOK_I18N[window.bookLang][k];
+  window.bookStatic = () => { document.documentElement.lang = window.bookLang; document.querySelectorAll('[data-k]').forEach(el => el.innerHTML = window.bookT(el.dataset.k)); };
+  window.bookStatic(); })();
+setTimeout(() => { if (!window.__kujiReady) { const f = document.getElementById('fallback'); if (f) f.innerHTML = window.bookT('loadFail'); } }, 8000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* A stapled booklet of three leaves, rendered from Imaginary Film Festival.pdf.
+   Leaf 1: cover (page 1) / page 2.  Leaf 2: page 3 / page 4.  Leaf 3: page 5 / back (page 1's main colour). */
+const BACK = '#816F6F';
+const LEAVES = [['1.jpg', '2.jpg'], ['3.jpg', '4.jpg'], ['5.jpg', null]];
+const H = 2.4, W = H * 1414 / 2000, TH = 0.013;      // page height and width, leaf thickness (world units)
+const TURN = 1.15, FIT = 1.25, DIST = 10.406;           // page-turn seconds; a long lens, so a page standing toward the camera stays inside the frame; camera backs off on frames narrower than FIT:1
+const EMBED = document.documentElement.classList.contains('embed');
+
+const stage = document.getElementById('stage');
+document.getElementById('fallback')?.remove();
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(16, innerWidth / innerHeight, 0.05, 100);
+const homePosition = () => new THREE.Vector3(0, 0, DIST * Math.max(1, FIT / (innerWidth / innerHeight)));
+camera.position.copy(homePosition());
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.rotateSpeed = 0.85;
+controls.minDistance = 4; controls.maxDistance = 50;
+if (EMBED) controls.enabled = false;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe4dedb, 2.05));
+const key = new THREE.DirectionalLight(0xffffff, 1.55);
+key.position.set(1.6, 3.2, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = key.shadow.camera.bottom = -2.8; key.shadow.camera.right = key.shadow.camera.top = 2.8;
+key.shadow.camera.near = 1; key.shadow.camera.far = 20; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.015;
+scene.add(key);
+const back = new THREE.DirectionalLight(0xffffff, 1.3); back.position.set(-2, 1.5, -6); scene.add(back);
+const rim = new THREE.PointLight(0xffffff, 0.6, 10, 1.6); rim.position.set(-2.5, -1.8, 2); scene.add(rim);
+// Light rig follows the camera: when the view is orbited, the lights turn with it, so whichever side faces the
+// viewer is lit the same way as the front (the back used to catch the lavender back light and look purple).
+const LIGHT_HOME = camera.position.clone().sub(controls.target).normalize();   // the default (front) view: lights unchanged there
+const KEY0 = key.position.clone(), BACK0 = back.position.clone(), RIM0 = rim.position.clone();
+const lightQ = new THREE.Quaternion(), viewDir = new THREE.Vector3();
+function followLights(){ viewDir.copy(camera.position).sub(controls.target).normalize(); lightQ.setFromUnitVectors(LIGHT_HOME, viewDir);
+  key.position.copy(KEY0).applyQuaternion(lightQ); back.position.copy(BACK0).applyQuaternion(lightQ); rim.position.copy(RIM0).applyQuaternion(lightQ); }
+
+
+
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* ---------- leaves ---------- */
+function pageMaterial(opts) {            // matte paper, softly darker toward the spine
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...opts });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS;\nvarying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vS;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= mix(0.80, 1.0, smoothstep(0.0, 0.10, vS));'); };
+  m.customProgramCacheKey = () => 'book-page';
+  return m;
+}
+const spineMat = pageMaterial({ color: BACK });   // folded edge: the cover wraps round it, so it has the cover's colour
+const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf1ece8, roughness: 1 });
+const NX = 36, NY = 8, NV = (NX + 1) * (NY + 1), NT = NV * 2 + (NY + 1) * 2;   // NT: both faces plus the spine strip
+function leafGeometry() {
+  const uv = [], s = [], iF = [], iB = [], iS = [], iP = [], id = (i, j) => j * (NX + 1) + i;
+  for (const side of [0, 1]) for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { uv.push(side ? 1 - i / NX : i / NX, j / NY); s.push(i / NX); }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1);
+    iF.push(a, b, c, a, c, d); iB.push(NV + a, NV + c, NV + b, NV + a, NV + d, NV + c); }
+  for (let j = 0; j < (NY + 1) * 2; j++) { uv.push(0, 0); s.push(0); }
+  for (let j = 0; j < NY; j++) { const a = NV * 2 + j, b = a + NY + 1; iP.push(b, a, b + 1, a, a + 1, b + 1); }
+  const loop = [];
+  for (let i = 0; i < NX; i++) loop.push(id(i, 0)); for (let j = 0; j < NY; j++) loop.push(id(NX, j));
+  for (let i = NX; i >= 0; i--) loop.push(id(i, NY));
+  for (let k = 0; k < loop.length - 1; k++) { const p = loop[k], q = loop[k + 1]; iS.push(NV + p, NV + q, q, NV + p, q, p); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NT * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NT * 3), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 1));
+  g.setIndex([...iF, ...iB, ...iS, ...iP]);
+  g.addGroup(0, iF.length, 0); g.addGroup(iF.length, iB.length, 1); g.addGroup(iF.length + iB.length, iS.length, 2); g.addGroup(iF.length + iB.length + iS.length, iP.length, 3);
+  return g;
+}
+const floatGroup = new THREE.Group(), book = new THREE.Group();
+scene.add(floatGroup); floatGroup.add(book);
+const leaves = LEAVES.map((files, n) => {
+  const mats = [pageMaterial({ color: 0xffffff }), pageMaterial({ color: files[1] ? 0xffffff : BACK })];
+  const mesh = new THREE.Mesh(leafGeometry(), [...mats, edgeMat, spineMat]);
+  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; book.add(mesh);
+  return { n, files, mats, mesh, u: 0, lift: 0, key: '' };
+});
+const N = leaves.length;
+
+/** Shape one leaf. u: 0 lying on the right, 1 turned over to the left. The page bends as it turns: the free edge leads
+    while it is lifted and trails as it falls. lift raises the free edge on hover. */
+function shapeLeaf(L) {
+  const e = L.u, k = `${e.toFixed(5)}|${L.lift.toFixed(4)}`; if (k === L.key) return; L.key = k;
+  const th = Math.PI * e, bend = 1.15 * Math.sin(2 * Math.PI * e), z0 = THREE.MathUtils.lerp(-L.n, L.n - (N - 1), e) * TH;
+  const pos = L.mesh.geometry.attributes.position.array, nor = L.mesh.geometry.attributes.normal.array;
+  const dir = e < .5 ? 1 : -1, base = [];
+  for (let j = 0; j <= NY; j++) { let x = 0, z = z0; const y = -H / 2 + H * j / NY, lj = L.lift * (1 - .22 * (j / NY));
+    for (let i = 0; i <= NX; i++) { const s = i / NX, q = Math.max(0, (s - .12) / .88);
+      const a = THREE.MathUtils.clamp(th + bend * (s - .3) * (s > .3 ? 1 : .6) + dir * lj * q * q, 0, Math.PI);
+      if (i) { const st = W / NX; x += Math.cos(a) * st; z += Math.sin(a) * st; }
+      const nx = -Math.sin(a), nz = Math.cos(a), f = (j * (NX + 1) + i) * 3, b = f + NV * 3;
+      pos[f] = x + nx * TH / 2; pos[f + 1] = y; pos[f + 2] = z + nz * TH / 2; nor[f] = nx; nor[f + 1] = 0; nor[f + 2] = nz;
+      pos[b] = x - nx * TH / 2; pos[b + 1] = y; pos[b + 2] = z - nz * TH / 2; nor[b] = -nx; nor[b + 1] = 0; nor[b + 2] = -nz;
+      if (!i) for (const [src, off] of [[f, 0], [b, NY + 1]]) { const d = (NV * 2 + off + j) * 3; pos[d] = pos[src]; pos[d + 1] = y; pos[d + 2] = pos[src + 2]; nor[d] = -Math.cos(a); nor[d + 1] = 0; nor[d + 2] = -Math.sin(a); } } }
+  L.mesh.geometry.attributes.position.needsUpdate = L.mesh.geometry.attributes.normal.needsUpdate = true;
+  L.mesh.geometry.computeBoundingSphere(); L.mesh.geometry.boundingBox = null;
+}
+
+/* ---------- state ---------- */
+let active = !EMBED, floatK = EMBED ? 0 : 1, stillFrames = 0;
+let at = 0, busyN = 0;                       // at: leaves turned (0 cover, 1 and 2 spreads, 3 back)
+let side = 0, isTouch = matchMedia('(hover: none)').matches;   // side: hovered page (+1 right, -1 left)
+const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, smooth = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const lerp = THREE.MathUtils.lerp, tweens = new Set();
+const tween = (dur, fn, delay = 0) => new Promise(res => tweens.add({ t0: performance.now() + delay * 1000, dur: dur * 1000, fn, res }));
+function updateTweens(now) { for (const t of [...tweens]) { const p = Math.max(0, Math.min(1, (now - t.t0) / t.dur)); if (now >= t.t0) t.fn(p); if (p >= 1) { tweens.delete(t); t.res(); } } }
+
+const ui = Object.fromEntries(['Prev', 'Next', 'Close', 'View'].map(k => [k.toLowerCase(), document.getElementById('btn' + k)]));
+function sync() {
+  ui.prev.disabled = busyN > 0 || at === 0; ui.next.disabled = busyN > 0 || at === N; ui.close.disabled = busyN > 0 || at === 0;
+  if (EMBED && parent !== window) parent.postMessage({ type: 'kuji-state', open: at > 0 && at < N, flipped: false, busy: busyN > 0, canFlip: at > 0,
+    canPrev: at > 0, canNext: at < N, ready: !!window.__kujiReady, tex: !!window.__kujiTex, painted: !!window.__kujiPainted }, '*');
+}
+async function go(to, fast) {
+  to = Math.max(0, Math.min(N, to)); if (busyN || to === at) return;
+  const fwd = to > at, list = leaves.filter(L => fwd ? L.n >= at && L.n < to : L.n < at && L.n >= to); if (!fwd) list.reverse();
+  at = to; side = 0; busyN = list.length; sync();
+  await Promise.all(list.map((L, i) => { const from = L.u; return tween(fast ? .8 : TURN, p => { L.u = lerp(from, fwd ? 1 : 0, ease(p)); }, i * (fast ? .09 : .16)); }));
+  busyN = 0; sync();
+}
+async function resetView() { const from = new THREE.Spherical().setFromVector3(camera.position), home = new THREE.Spherical().setFromVector3(homePosition()), now = new THREE.Spherical();
+  let d = home.theta - from.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+  await tween(.85, p => { const e = smooth(p); now.set(lerp(from.radius, home.radius, e), lerp(from.phi, home.phi, e), from.theta + d * e); camera.position.setFromSpherical(now); }); }
+/** Embedded: settle back to the closed cover while the host glides the booklet home. */
+async function toRest() { active = false; side = 0; controls.enabled = false; resetView();
+  while (!active && (busyN || at)) { if (busyN) await tween(.05, () => {}); else await go(0, true); } }
+
+ui.prev.onclick = () => go(at - 1); ui.next.onclick = () => go(at + 1); ui.close.onclick = () => go(0); ui.view.onclick = resetView;
+addEventListener('keydown', e => { if (!active) return; if (e.key === 'ArrowRight') go(at + 1); else if (e.key === 'ArrowLeft') go(at - 1); else if (e.key === 'Escape' && EMBED) parent.postMessage({ type: 'kuji-esc' }, '*'); });
+
+/* ---------- pointer ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Vector3(), cvs = renderer.domElement;
+function pickSide(e) { const r = cvs.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(leaves.map(L => L.mesh), false)[0]; if (!h) return 0; const x = book.worldToLocal(tmp.copy(h.point)).x; return x >= 0 ? (at < N ? 1 : 0) : (at > 0 ? -1 : 0); }
+let down = null, dragging = false;
+cvs.addEventListener('pointerdown', e => { isTouch = e.pointerType === 'touch'; down = { x: e.clientX, y: e.clientY, t: performance.now() }; dragging = false; });
+cvs.addEventListener('pointermove', e => { if (down) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { dragging = true; cvs.style.cursor = 'grabbing'; } side = 0; return; }
+  side = active && !busyN ? pickSide(e) : 0; cvs.style.cursor = side ? 'pointer' : 'grab'; });
+cvs.addEventListener('pointerup', e => { const tap = down && !dragging && performance.now() - down.t < 700; down = null; dragging = false; cvs.style.cursor = 'grab';
+  if (!tap || !active) return; const s = pickSide(e); if (s) go(at + s); });
+cvs.addEventListener('pointerleave', () => { side = 0; down = null; });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); stillFrames = 0; if (!active) camera.position.copy(homePosition()); });
+
+/* ---------- frame ---------- */
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(), color: 0xffa640, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(glow);
+const clock = new THREE.Clock(), tip = new THREE.Vector3(), camDir = new THREE.Vector3();
+let hoverVal = 0, tipLeaf = leaves[0], tipSide = 1;
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  updateTweens(performance.now());
+  const want = active && !busyN ? (side || (isTouch && at === 0 ? 1 : 0)) : 0;
+  let lead = 0;
+  leaves.forEach(L => { const on = want === 1 && L.n === at || want === -1 && L.n === at - 1;
+    L.lift += ((on ? (side ? .5 : .28) : 0) - L.lift) * (1 - Math.exp(-dt * 9)); if (on) { tipLeaf = L; tipSide = want; lead = side ? 1 : .55; } shapeLeaf(L); });
+  hoverVal += (lead - hoverVal) * (1 - Math.exp(-dt * 10));
+  // Keep whatever is showing centred: the cover, a spread, or the back.
+  const first = leaves[0].u, last = leaves[N - 1].u; book.position.x = -W / 2 * (1 - first) + W / 2 * last;
+  if (EMBED) floatK += ((active ? 1 : 0) - floatK) * (1 - Math.exp(-dt * 3));
+  floatGroup.position.y = Math.sin(t * 1.1) * .035 * floatK; floatGroup.rotation.x = Math.sin(t * .8) * .022 * floatK; floatGroup.rotation.z = Math.sin(t * .6) * .01 * floatK;
+  controls.update(); followLights(); scene.updateMatrixWorld();
+
+  // Halo at the middle of the free edge that will lift.
+  const g = tipLeaf.mesh.geometry.attributes.position, v = (NY / 2) * (NX + 1) + NX + (tipSide < 0 ? NV : 0);
+  tipLeaf.mesh.localToWorld(tip.fromBufferAttribute(g, v)); camDir.subVectors(camera.position, tip).normalize();
+  const vis = busyN ? 0 : hoverVal;
+  glow.position.copy(tip).addScaledVector(camDir, .05); glow.scale.setScalar(.33 + Math.sin(t * 5) * .03); glow.material.opacity = vis * .9;
+
+  // Resting in the host row nothing moves, so after a moment stop redrawing the same picture.
+  const still = EMBED && !active && window.__kujiPainted && !tweens.size && floatK < 1e-3 && hoverVal < 1e-3 && leaves.every(L => L.lift < 1e-3);
+  stillFrames = still ? stillFrames + 1 : 0;
+  if (stillFrames < 90) renderer.render(scene, camera);
+  if (EMBED && window.__kujiTex && !window.__kujiPainted) { window.__kujiPainted = true; sync(); }
+  requestAnimationFrame(frame);
+}
+
+async function init() {
+  const loader = new THREE.TextureLoader(), aniso = renderer.capabilities.getMaxAnisotropy();
+  window.__kujiReady = true; sync(); requestAnimationFrame(frame);
+  window.__kujiSnapshot = () => { stillFrames = 0; frame(); return renderer.domElement.toDataURL('image/png'); };
+  await Promise.all(leaves.flatMap(L => L.files.map((src, k) => src && loader.loadAsync(src).then(tx => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = aniso; L.mats[k].map = tx; L.mats[k].needsUpdate = true; renderer.initTexture(tx); }).catch(() => {}))));
+  window.__kujiTex = true; document.documentElement.classList.add('tex-ready'); sync();
+}
+init();
+addEventListener('message', e => { const d = e.data; if (!d) return;
+  if (d.type === 'aki-kuji') { const c = d.cmd;
+    if (c === 'prev') go(at - 1); else if (c === 'next') go(at + 1); else if (c === 'close') go(0); else if (c === 'view') resetView(); else if (c === 'state') sync();
+    else if (c === 'reveal') { active = true; controls.enabled = true; } else if (c === 'rest') toRest(); }
+  else if (d.type === 'aki-lang') { window.bookLang = d.lang === 'ja' || d.lang === 'jp' ? 'ja' : 'en'; window.bookStatic(); sync(); } });
+</script>
+</body>
+</html>

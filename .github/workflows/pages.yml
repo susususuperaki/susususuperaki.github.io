@@ -28,7 +28,7 @@ jobs:
       - name: Build
         run: |
           mkdir -p _site
-          cp -r media _site/
+          cp -r media design _site/
           {
             printf '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             cat index.html

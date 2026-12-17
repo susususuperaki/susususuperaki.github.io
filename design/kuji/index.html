@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Halloween Kuji</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#0b0614; --bg1:#1f0f33; --bg2:#3a1650;
+    --accent:#ff8a1f; --accent-2:#b46cff; --text:#f7efe2; --muted:#b9a8cf;
+    --panel:rgba(20,10,34,.72); --line:rgba(255,255,255,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--text);
+    font-family:'Noto Sans JP',system-ui,-apple-system,'Hiragino Sans',sans-serif;
+    background:
+      radial-gradient(circle at 82% 14%, rgba(255,214,150,.20) 0 70px, rgba(255,170,80,.08) 71px 190px, transparent 420px),
+      radial-gradient(ellipse at 50% 115%, rgba(255,120,20,.28), transparent 55%),
+      linear-gradient(180deg, var(--bg1) 0%, var(--bg0) 70%);
+    -webkit-tap-highlight-color:transparent;}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block;touch-action:none;cursor:grab}
+  header{position:fixed;top:max(18px,env(safe-area-inset-top));left:16px;right:16px;text-align:center;pointer-events:none}
+  h1{margin:0;font-family:'Creepster',cursive;font-weight:400;letter-spacing:3px;
+     font-size:clamp(30px,5.4vw,52px);color:var(--accent);text-shadow:0 0 22px rgba(255,138,31,.5),0 2px 0 #3a1400}
+  .sub{margin-top:4px;color:var(--muted);font-size:13px;letter-spacing:.5px}
+  .controls{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);
+    display:flex;gap:8px;padding:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);max-width:calc(100vw - 32px)}
+  .controls button{appearance:none;border:0;border-radius:999px;padding:11px 18px;font:700 14px/1 inherit;
+    font-family:inherit;color:var(--text);background:rgba(255,255,255,.07);cursor:pointer;white-space:nowrap;
+    transition:background .2s, transform .15s, opacity .2s}
+  .controls button:hover{background:rgba(255,255,255,.14)}
+  .controls button:active{transform:scale(.96)}
+  .controls button.primary{background:linear-gradient(180deg,#ffa647,#f06a0a);color:#2a1100;box-shadow:0 4px 18px rgba(255,120,20,.35)}
+  .controls button.primary:hover{background:linear-gradient(180deg,#ffb865,#ff7a1a)}
+  .controls button:disabled{opacity:.45;cursor:default;transform:none}
+  #hint{position:fixed;left:0;top:0;pointer-events:none;padding:7px 13px;border-radius:999px;
+    background:linear-gradient(180deg,#ffc061,#ff7d0f);color:#2b1000;font-weight:900;font-size:13px;
+    box-shadow:0 0 0 3px rgba(255,170,60,.25),0 6px 22px rgba(255,120,0,.55);white-space:nowrap;opacity:0;
+    transform:translate(-50%,-50%);will-change:transform,opacity}
+  #hint::before{content:'✦ ';}
+  #result{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 66px);
+    transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .35s, transform .35s;
+    display:flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);white-space:nowrap}
+  #result.show{opacity:1;transform:translate(-50%,0)}
+  #result .tag{padding:6px 11px;border-radius:999px;font-weight:900;font-size:12px;color:#1c0c00;background:var(--tag,#ffb347)}
+  #result b{font-size:16px} #result span.zh{color:var(--muted);font-size:14px}
+  #toast{position:fixed;left:50%;top:calc(max(18px,env(safe-area-inset-top)) + 84px);transform:translate(-50%,-8px);
+    opacity:0;transition:opacity .3s, transform .3s;pointer-events:none;max-width:min(520px,calc(100vw - 32px));
+    padding:9px 16px;border-radius:12px;font-size:13px;text-align:center;background:rgba(10,4,20,.8);border:1px solid var(--line)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #drop{position:fixed;inset:12px;border:2px dashed rgba(255,160,60,.7);border-radius:20px;display:grid;place-items:center;
+    background:rgba(20,8,30,.6);font-size:18px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+  #drop.show{opacity:1}
+  #fallback{position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:24px}
+  @media (max-width:520px){
+    .controls button{padding:10px 13px;font-size:13px}
+    .sub{font-size:12px}
+  }
+  /* Embedded in the portfolio (?embed=1): only the slip, on the host page's own background. */
+  html.embed, html.embed body{ background:transparent !important; }
+  html.embed header, html.embed .controls, html.embed #toast, html.embed #drop, html.embed #fallback{ display:none !important; }
+  html.embed #hint{ background:var(--hint-bg, rgba(16,22,20,.78)); color:var(--hint-fg, #fff); box-shadow:none; font-weight:600; letter-spacing:.02em; }
+  html.embed #hint::before{ content:''; }
+  html.embed #result{ bottom:max(10px, env(safe-area-inset-bottom)); background:var(--hint-bg, rgba(16,22,20,.74)); border-color:transparent; color:var(--hint-fg, #fff); }
+  html.embed #result span.zh{ color:inherit; opacity:.8; }
+  html.embed #stage{ opacity:0; }   /* stays hidden until the real images are on the slip */
+  html.embed.tex-ready #stage{ opacity:1; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"><div id="fallback" data-k="loading"></div></div>
+
+<header>
+  <h1>Halloween Kuji</h1>
+  <div class="sub" data-k="sub"></div>
+</header>
+
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="result" aria-live="polite"><b>3rd Prize</b><span class="zh"></span></div>
+<div id="drop"><span data-k="drop"></span><br><small style="font-weight:400;opacity:.75" data-k="dropSmall"></small></div>
+
+<nav class="controls">
+  <button id="btnOpen" class="primary" type="button" data-k="open"></button>
+  <button id="btnDraw" type="button" data-k="draw"></button>
+  <button id="btnFlip" type="button" data-k="flip"></button>
+  <button id="btnView" type="button" data-k="view"></button>
+</nav>
+
+<script>
+/* UI strings (English / Japanese). The portfolio passes ?lang=en|ja and posts {type:'aki-lang', lang} on change. */
+window.KUJI_I18N = {
+  en: { loading:'Summoning the fortune slip…',
+        loadFail:'3D could not load: this page needs an internet connection to fetch Three.js from a CDN.<br>Check your connection and refresh.',
+        sub:'Drag or swipe to rotate 360° · Scroll to zoom · Hover the OPEN corner and click to lift',
+        hint:'Click to open', hintTouch:'Tap to open',
+        drop:'Drop to load images', dropSmall:'File names with 1–4 → inner slips · 5 → outer image',
+        open:'Open slip', close:'Close slip', draw:'Draw again', flip:'Flip over', flipBack:'Flip back', view:'Reset view',
+        redrawn:'🔮 New slip drawn! Hover the OPEN corner and click to lift',
+        tapCorner:'👆 Click the corner marked OPEN to lift the slip',
+        loaded:'✅ Loaded {n} image(s)', noneLoaded:'No images with 1–5 in the file name',
+        intro:'Drag to look around · Try hovering the OPEN corner',
+        blocked:'Opened from file://, so the browser blocks WebGL from reading local images; showing placeholders. Drag 1–5.png onto the page, or open it through a local server.',
+        missing:'{n} image(s) not found; showing placeholders' },
+  ja: { loading:'おみくじを呼び出しています…',
+        loadFail:'3Dを読み込めませんでした。Three.jsをCDNから取得するため、インターネット接続が必要です。<br>接続を確認して再読み込みしてください。',
+        sub:'ドラッグ／スワイプで360°回転 · スクロールでズーム · OPENの角にカーソルを合わせてクリックでめくる',
+        hint:'クリックで開く', hintTouch:'タップで開く',
+        drop:'ドロップして画像を読み込む', dropSmall:'ファイル名に1〜4 → 内側の札 · 5 → 外側の画像',
+        open:'おみくじを開く', close:'おみくじを閉じる', draw:'もう一度引く', flip:'裏返す', flipBack:'表に戻す', view:'視点をリセット',
+        redrawn:'🔮 引き直しました！OPENの角をクリックしてめくろう',
+        tapCorner:'👆 OPENと書かれた角をクリックしてめくってください',
+        loaded:'✅ {n}枚の画像を読み込みました', noneLoaded:'ファイル名に1〜5の番号がある画像が見つかりません',
+        intro:'ドラッグで見回せます · OPENの角に触れてみて',
+        blocked:'file:// で開いているため、ブラウザがWebGLでのローカル画像の読み込みを禁止しています。仮の画像を表示中です。1〜5.pngをページにドロップするか、ローカルサーバーで開いてください。',
+        missing:'{n}枚の画像が見つからないため、仮の画像を表示しています' }
+};
+(function(){ const q = new URLSearchParams(location.search).get('lang');
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+  window.kujiLang = q === 'ja' || q === 'jp' ? 'ja' : 'en';
+  window.kujiT = (k, n) => String((window.KUJI_I18N[window.kujiLang] || window.KUJI_I18N.en)[k]).replace('{n}', n);
+  window.kujiApplyStatic = () => { document.documentElement.lang = window.kujiLang;
+    document.querySelectorAll('[data-k]').forEach(el => el.innerHTML = window.kujiT(el.dataset.k)); };
+  window.kujiApplyStatic(); })();
+</script>
+<script>
+  // 若 Three.js 无法从 CDN 加载（离线），给出提示
+  setTimeout(() => {
+    if (!window.__kujiReady) {
+      const f = document.getElementById('fallback');
+      if (f) f.innerHTML = window.kujiT('loadFail');
+    }
+  }, 8000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =====================================================================
+ * CONFIG —— 在这里集中配置图片与行为
+ * ---------------------------------------------------------------------
+ * outerTexture   : 图 5（外侧图）。以图片【右上角 → 左下角】的对角线为折痕：
+ *                  左上半边 = 掀起的折片（OPEN 那侧），右下半边 = 底面（魔法小猫）。
+ * innerTextures  : 图 1~4（内部签语），正向放置的正方形图。
+ * 设为 null 或加载失败时，自动使用 Canvas 绘制的占位图。
+ *
+ * ⚠ 双击用 file:// 打开时，Chrome 等浏览器出于安全限制不允许 WebGL 读取本地图片，
+ *   页面会自动退回占位图。想看真实图片可以：
+ *   ① 在该文件夹运行本地服务器（如 `npx serve` 或 `python -m http.server`）再访问；
+ *   ② 或直接把 1.png ~ 5.png 拖进网页（文件名里含编号即可）。
+ * ===================================================================== */
+const CONFIG = {
+  outerTexture: '5.png',
+  innerTextures: ['1.png', '2.png', '3.png', '4.png'],
+  usePlaceholders: false,          // true = 强制只用占位图
+
+  prizes: [                         // 与 innerTextures 一一对应
+    { en: '3rd Prize',             ja: '三等賞',   color: '#e0965a' },
+    { en: '2nd Prize',             ja: '二等賞',   color: '#d8dde8' },
+    { en: 'Grand Prize',           ja: '特賞',     color: '#ffd24a' },
+    { en: 'Better Luck Next Time', ja: 'また次回', color: '#a9c79a' },
+  ],
+  weights: [1, 1, 1, 1],            // 抽签权重
+  avoidRepeat: true,                // 重新抽签时避免连续抽到同一张
+
+  paperSize: 2.4,                   // 展开后正方形边长（世界单位）
+  thickness: 0.012,                 // 纸张厚度
+  foldedRollDeg: 45,                // 折合时整体平面旋转角度（让 OPEN 水平可读、尖角朝下）
+  openRollDeg: 0,                   // 展开时的平面旋转角度（让签语正向）
+  swapOuterHalves: false,           // 若你的图 5 中 OPEN 在右下半边，设为 true
+  innerRotationDeg: 0,              // 内签图片额外旋转（0/90/180/270）
+
+  tipZone: 0.5,                     // 尖角可点击区域：0=折痕 … 1=尖角
+  openDuration: 1.15,               // 掀开 / 合上动画时长（秒）
+};
+
+/* ===================================================================== *
+ *  Canvas 占位图
+ * ===================================================================== */
+const TEX = 1024;
+const TAU = Math.PI * 2;
+const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const SANS = '"Noto Sans JP","Hiragino Sans",sans-serif';
+
+function makeCanvas() { const c = document.createElement('canvas'); c.width = c.height = TEX; return c; }
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+function star(ctx, x, y, r, color, inner = 0.45, rot = 0) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const rr = k % 2 ? r * inner : r, a = -Math.PI / 2 + rot + k * Math.PI / 5;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function paperGrain(ctx, seed = 7) {
+  const r = rng(seed);
+  for (let k = 0; k < 9000; k++) {
+    ctx.fillStyle = r() > .5 ? `rgba(255,255,255,${r() * .05})` : `rgba(0,0,0,${r() * .05})`;
+    ctx.fillRect(r() * TEX, r() * TEX, 2, 2);
+  }
+}
+function pumpkin(ctx, x, y, s, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = '#ff8a12';
+  for (const dx of [-0.32, 0.32, 0]) { ctx.beginPath(); ctx.ellipse(dx * s, 0, s * .52, s * .46, 0, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(160,60,0,.45)'; ctx.lineWidth = s * .05;
+  for (const dx of [-.2, .2]) { ctx.beginPath(); ctx.ellipse(dx * s, 0, s * .18, s * .44, 0, 0, TAU); ctx.stroke(); }
+  ctx.fillStyle = '#5fae2e'; ctx.fillRect(-s * .06, -s * .62, s * .12, s * .2);
+  ctx.fillStyle = '#3a1400';
+  for (const dx of [-.22, .22]) { ctx.beginPath(); ctx.moveTo(dx * s - s * .1, -s * .02); ctx.lineTo(dx * s + s * .1, -s * .02); ctx.lineTo(dx * s, -s * .18); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(-s * .3, s * .1); ctx.quadraticCurveTo(0, s * .38, s * .3, s * .1); ctx.quadraticCurveTo(0, s * .22, -s * .3, s * .1); ctx.fill();
+  ctx.restore();
+}
+/** 外框：南瓜 + 星星（模仿真实素材的边框风格） */
+function halloweenBorder(ctx) {
+  const n = 7, m = 70, step = (TEX - 2 * m) / (n - 1);
+  for (let k = 0; k < n; k++) {
+    const p = m + k * step;
+    const isPumpkin = k % 2 === 0;
+    for (const [x, y] of [[p, 52], [p, TEX - 52], [52, p], [TEX - 52, p]]) {
+      if (isPumpkin) pumpkin(ctx, x, y, 58);
+      else star(ctx, x, y, 30, k % 4 === 1 ? '#8c4fd0' : '#24161f');
+    }
+  }
+}
+function fitFont(ctx, text, maxW, size, family, weight = '400') {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px ${family}`; s -= 4; } while (ctx.measureText(text).width > maxW && s > 20);
+}
+
+function drawCat(ctx) {
+  const ink = '#13101c';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // 尾巴
+  ctx.strokeStyle = ink; ctx.lineWidth = 30;
+  ctx.beginPath(); ctx.moveTo(85, 230); ctx.bezierCurveTo(200, 230, 230, 120, 170, 80); ctx.stroke();
+  // 身体 + 腿
+  ctx.fillStyle = ink;
+  ctx.beginPath(); ctx.ellipse(0, 200, 110, 105, 0, 0, TAU); ctx.fill();
+  ctx.fillRect(-80, 250, 50, 80); ctx.fillRect(30, 250, 50, 80);
+  // 头
+  ctx.beginPath(); ctx.arc(0, 30, 100, 0, TAU); ctx.fill();
+  // 耳朵
+  ctx.beginPath(); ctx.moveTo(-98, 10); ctx.lineTo(-128, -95); ctx.lineTo(-40, -55); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(98, 10); ctx.lineTo(128, -95); ctx.lineTo(40, -55); ctx.closePath(); ctx.fill();
+  // 巫师帽
+  ctx.fillStyle = '#6a3db0';
+  ctx.beginPath(); ctx.ellipse(-5, -58, 150, 30, -0.12, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-80, -62); ctx.quadraticCurveTo(-30, -170, 60, -235); ctx.quadraticCurveTo(40, -150, 75, -78); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff9d1c';
+  ctx.beginPath(); ctx.moveTo(-80, -64); ctx.lineTo(-68, -100); ctx.lineTo(70, -112); ctx.lineTo(76, -80); ctx.closePath(); ctx.fill();
+  star(ctx, -10, -150, 16, '#ffe15a'); star(ctx, 35, -190, 10, '#ffe15a');
+  // 眼睛
+  for (const dx of [-40, 40]) {
+    ctx.fillStyle = '#d6ff4a'; ctx.beginPath(); ctx.ellipse(dx, 25, 22, 27, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(dx, 25, 7, 21, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(dx + 7, 15, 5, 0, TAU); ctx.fill();
+  }
+  // 腮红、鼻子、嘴
+  ctx.fillStyle = 'rgba(255,90,140,.55)';
+  ctx.beginPath(); ctx.ellipse(-68, 62, 18, 11, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(68, 62, 18, 11, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ff9fb4'; ctx.beginPath(); ctx.moveTo(-9, 55); ctx.lineTo(9, 55); ctx.lineTo(0, 66); ctx.fill();
+  ctx.strokeStyle = '#ff9fb4'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-16, 74); ctx.quadraticCurveTo(-8, 84, 0, 72); ctx.quadraticCurveTo(8, 84, 16, 74); ctx.stroke();
+  // 胡须
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3;
+  for (const s of [-1, 1]) for (const dy of [-6, 6]) { ctx.beginPath(); ctx.moveTo(s * 30, 68 + dy); ctx.lineTo(s * 105, 60 + dy * 2.2); ctx.stroke(); }
+  // 领结
+  ctx.fillStyle = '#e3172a';
+  ctx.beginPath(); ctx.moveTo(0, 118); ctx.lineTo(-34, 102); ctx.lineTo(-34, 134); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, 118); ctx.lineTo(34, 102); ctx.lineTo(34, 134); ctx.closePath(); ctx.fill();
+  // 魔杖 + 手
+  ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.moveTo(-105, 165); ctx.lineTo(-210, -10); ctx.stroke();
+  ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(-105, 160, 28, 0, TAU); ctx.fill();
+  star(ctx, -214, -22, 34, '#ffd84a');
+  const r = rng(11);
+  for (let k = 0; k < 7; k++) star(ctx, -270 + r() * 150, -90 + r() * 260, 8 + r() * 12, '#ffc634', .45, r());
+}
+
+function drawOuterPlaceholder() {
+  const c = makeCanvas(), ctx = c.getContext('2d'), W = TEX;
+  ctx.fillStyle = '#fffaf2'; ctx.fillRect(0, 0, W, W);
+  paperGrain(ctx, 3);
+  halloweenBorder(ctx);
+
+  // 折痕参考虚线（右上 → 左下）
+  ctx.save(); ctx.setLineDash([18, 16]); ctx.strokeStyle = 'rgba(120,60,160,.25)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(0, W); ctx.stroke(); ctx.restore();
+
+  // ---- 左上半边（折片）：斜向 OPEN ----
+  ctx.save();
+  ctx.translate(W * 0.36, W * 0.36);
+  ctx.rotate(Math.PI * 3 / 4);          // 折合后会被“翻”成水平可读
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `900 34px ${SANS}`; ctx.fillStyle = '#7a3bb8';
+  ctx.fillText('No.5 · OUTER', 0, -150);
+  ctx.font = '900 210px "Arial Black","Segoe UI Black",Impact,sans-serif';
+  const g = ctx.createLinearGradient(-300, 0, 300, 0); g.addColorStop(0, '#9b5cff'); g.addColorStop(1, '#ff9a5a');
+  ctx.lineWidth = 34; ctx.strokeStyle = '#4b1477'; ctx.strokeText('OPEN', 0, 0);
+  ctx.fillStyle = g; ctx.fillText('OPEN', 0, 0);
+  ctx.font = `700 40px ${SANS}`; ctx.fillStyle = '#c2410c';
+  ctx.fillText('▼ LIFT FROM THE CORNER ▼', 0, 155);
+  ctx.restore();
+
+  // ---- 右下半边（底面）：魔法小猫 ----
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W, W); ctx.lineTo(0, W); ctx.closePath(); ctx.clip();
+  ctx.translate(W * 0.69, W * 0.64);
+  ctx.scale(0.82, 0.82);
+  drawCat(ctx);
+  ctx.restore();
+  ctx.save(); ctx.translate(W * 0.70, W * 0.905); ctx.textAlign = 'center';
+  ctx.font = `900 30px ${SANS}`; ctx.fillStyle = '#7a3bb8'; ctx.fillText('No.5 · MAGIC CAT', 0, 0); ctx.restore();
+  return c;
+}
+
+const PRIZE_ART = [
+  { emoji: '👻', bg: '#e8f6ff', ink: '#1f4a63', grad: ['#f3c89b', '#a8662a'] },
+  { emoji: '🦇', bg: '#f1eefa', ink: '#3a2a5c', grad: ['#ffffff', '#9aa3b5'] },
+  { emoji: '🎃', bg: '#fff6da', ink: '#7a1010', grad: ['#fff1a6', '#e3a400'], crown: true },
+  { emoji: '🐈‍⬛', bg: '#f2f6ef', ink: '#2c3528', grad: ['#ffb27a', '#ff7f3a'] },
+];
+function drawInnerPlaceholder(i) {
+  const c = makeCanvas(), ctx = c.getContext('2d'), W = TEX, a = PRIZE_ART[i], p = CONFIG.prizes[i];
+  ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, W, W);
+  const rg = ctx.createRadialGradient(W / 2, W * .55, 40, W / 2, W / 2, W * .6);
+  rg.addColorStop(0, a.bg); rg.addColorStop(1, '#fffdf8');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, W);
+  if (a.crown) {               // 特等奖：光芒
+    ctx.save(); ctx.translate(W / 2, W * .6);
+    for (let k = 0; k < 16; k++) { ctx.rotate(TAU / 16); ctx.fillStyle = 'rgba(255,200,40,.16)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40, -420); ctx.lineTo(40, -420); ctx.fill(); }
+    ctx.restore();
+  }
+  paperGrain(ctx, 20 + i);
+  halloweenBorder(ctx);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // 编号
+  ctx.fillStyle = '#4b1477';
+  ctx.beginPath(); ctx.roundRect(W / 2 - 105, 140, 210, 66, 33); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = `900 40px ${SANS}`; ctx.fillText(`No.${i + 1}`, W / 2, 175);
+  // 标题
+  const lines = p.en.length > 14 ? ['Better Luck', 'Next Time'] : [p.en];
+  lines.forEach((ln, k) => {
+    fitFont(ctx, ln, W - 260, lines.length > 1 ? 104 : 124, '"Arial Black","Segoe UI Black",Impact,sans-serif', '900');
+    const y = (lines.length > 1 ? 280 : 300) + k * 110;
+    const g = ctx.createLinearGradient(0, y - 50, 0, y + 50); g.addColorStop(0, a.grad[0]); g.addColorStop(1, a.grad[1]);
+    ctx.lineWidth = 26; ctx.strokeStyle = '#4b1477'; ctx.strokeText(ln, W / 2, y);
+    ctx.fillStyle = g; ctx.fillText(ln, W / 2, y);
+  });
+  // 角色
+  const cy = lines.length > 1 ? 640 : 610;
+  ctx.font = `300px ${EMOJI}`; ctx.fillText(a.emoji, W / 2, cy);
+  if (a.crown) { ctx.font = `130px ${EMOJI}`; ctx.fillText('👑', W / 2, cy - 185); }
+  // 中文
+  ctx.font = `900 64px ${SANS}`; ctx.fillStyle = a.ink; ctx.fillText(p.ja, W / 2, 860);
+  ctx.font = `500 24px ${SANS}`; ctx.fillStyle = 'rgba(60,30,90,.55)';
+  ctx.fillText(`HALLOWEEN KUJI · SLIP ${i + 1} / 4 · PLACEHOLDER`, W / 2, 915);
+  return c;
+}
+
+/* ===================================================================== *
+ *  Three.js 场景
+ * ===================================================================== */
+const stage = document.getElementById('stage');
+document.getElementById('fallback')?.remove();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.05, 100);
+const HOME = new THREE.Vector3();
+function homePosition() {
+  const aspect = innerWidth / innerHeight;
+  const d = 6.8 * Math.max(1, 0.95 / aspect);
+  return HOME.set(0, 0.3, d);
+}
+camera.position.copy(homePosition());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.rotateSpeed = 0.85;
+controls.minDistance = 2.6;
+controls.maxDistance = 18;
+controls.target.set(0, 0, 0);
+
+// 灯光
+scene.add(new THREE.HemisphereLight(0xfff3e0, 0x4a3368, 1.9));
+const key = new THREE.DirectionalLight(0xfff1dc, 2.3);
+key.position.set(2.2, 3.5, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = key.shadow.camera.bottom = -2.6;
+key.shadow.camera.right = key.shadow.camera.top = 2.6;
+key.shadow.camera.near = 1; key.shadow.camera.far = 20;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
+scene.add(key);
+const back = new THREE.DirectionalLight(0xe8dcff, 1.7);
+back.position.set(-2, 1.5, -6);
+scene.add(back);
+const rim = new THREE.PointLight(0xff8a2a, 6, 10, 1.6);
+rim.position.set(-2.5, -1.8, 2);
+scene.add(rim);
+// Light rig follows the camera: when the view is orbited, the lights turn with it, so whichever side faces the
+// viewer is lit the same way as the front (the back used to catch the lavender back light and look purple).
+const LIGHT_HOME = camera.position.clone().sub(controls.target).normalize();   // the default (front) view: lights unchanged there
+const KEY0 = key.position.clone(), BACK0 = back.position.clone(), RIM0 = rim.position.clone();
+const lightQ = new THREE.Quaternion(), viewDir = new THREE.Vector3();
+function followLights(){ viewDir.copy(camera.position).sub(controls.target).normalize(); lightQ.setFromUnitVectors(LIGHT_HOME, viewDir);
+  key.position.copy(KEY0).applyQuaternion(lightQ); back.position.copy(BACK0).applyQuaternion(lightQ); rim.position.copy(RIM0).applyQuaternion(lightQ); }
+
+/* ---------- 纸张材质：折痕明暗 + 尖角微光 ---------- */
+const U = { uTime: { value: 0 }, uFold: { value: 1 }, uHover: { value: 0 } };
+function paperMaterial(opts = {}, glow = false) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0, ...opts });
+  if (glow) m.defines = { PAPER_GLOW: '' };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aCrease;\nvarying float vCrease;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrease = aCrease;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uFold; uniform float uHover; uniform float uTime;\nvarying float vCrease;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        // 折痕附近的柔和压暗（折合时更明显，展开后保留一点“折过的痕迹”）
+        float creaseK = smoothstep(0.0, 0.17, vCrease);
+        diffuseColor.rgb *= mix(mix(0.93, 0.76, uFold), 1.0, creaseK);
+        // 折痕棱线的一丝高光
+        diffuseColor.rgb += (1.0 - smoothstep(0.0, 0.02, vCrease)) * mix(0.03, 0.07, uFold);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        #ifdef PAPER_GLOW
+          float tipK = smoothstep(0.82, 1.40, vCrease);
+          float pulse = 0.62 + 0.38 * sin(uTime * 5.0);
+          totalEmissiveRadiance += vec3(1.0, 0.6, 0.16) * tipK * uHover * pulse * 0.55;
+        #endif`);
+  };
+  m.customProgramCacheKey = () => (glow ? 'kuji-paper-glow' : 'kuji-paper');
+  return m;
+}
+
+const outerBaseMat = paperMaterial();
+const outerFlapMat = paperMaterial({}, true);
+const innerMat = paperMaterial();
+const edgeMat = paperMaterial({ color: 0xf4ecdc, roughness: 0.95 });
+
+/* ---------- 几何：带厚度的三角纸片（可细分，用于翘角/卷曲） ---------- */
+const S = CONFIG.paperSize / 2;           // 单位坐标 [-1,1] → 世界尺寸
+const T = CONFIG.thickness / S;           // 单位坐标中的厚度
+const outerUV = (x, y) => { let u = (x + 1) / 2, v = (y + 1) / 2; if (CONFIG.swapOuterHalves) { u = 1 - u; v = 1 - v; } return [u, v]; };
+const innerUV = (x, y) => [(1 - x) / 2, (y + 1) / 2];   // 从内侧看时正向
+const creaseDist = (x, y) => Math.abs(y - x) / Math.SQRT2;
+
+function buildSlab(A, B, C, N) {
+  const key = (i, j) => i * (N + 2) + j;
+  const idMap = new Map(), grid = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) {
+    idMap.set(key(i, j), grid.length);
+    grid.push([A[0] + (B[0] - A[0]) * i / N + (C[0] - A[0]) * j / N, A[1] + (B[1] - A[1]) * i / N + (C[1] - A[1]) * j / N]);
+  }
+  const id = (i, j) => idMap.get(key(i, j));
+  const ccw = ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])) > 0;
+  const pos = [], uv = [], cr = [], iOut = [], iIn = [], iSide = [];
+  const nG = grid.length;
+  for (const [x, y] of grid) { pos.push(x, y, T / 2); uv.push(...outerUV(x, y)); cr.push(creaseDist(x, y)); }
+  for (const [x, y] of grid) { pos.push(x, y, -T / 2); uv.push(...innerUV(x, y)); cr.push(creaseDist(x, y)); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
+    const tris = [[id(i, j), id(i + 1, j), id(i, j + 1)]];
+    if (i + j < N - 1) tris.push([id(i + 1, j), id(i + 1, j + 1), id(i, j + 1)]);
+    for (const [a, b, c] of tris) {
+      if (ccw) { iOut.push(a, b, c); iIn.push(nG + a, nG + c, nG + b); }
+      else { iOut.push(a, c, b); iIn.push(nG + a, nG + b, nG + c); }
+    }
+  }
+  // 侧边（纸张厚度）
+  const loop = [];
+  for (let i = 0; i < N; i++) loop.push([i, 0]);
+  for (let k = 0; k < N; k++) loop.push([N - k, k]);
+  for (let j = N; j > 0; j--) loop.push([0, j]);
+  if (!ccw) loop.reverse();
+  for (let k = 0; k < loop.length; k++) {
+    const p = grid[id(...loop[k])], q = grid[id(...loop[(k + 1) % loop.length])];
+    const b = pos.length / 3;
+    pos.push(p[0], p[1], -T / 2, q[0], q[1], -T / 2, q[0], q[1], T / 2, p[0], p[1], T / 2);
+    for (const v of [p, q, q, p]) { uv.push(...outerUV(v[0], v[1])); cr.push(creaseDist(v[0], v[1])); }
+    iSide.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aCrease', new THREE.Float32BufferAttribute(cr, 1));
+  g.setIndex([...iOut, ...iIn, ...iSide]);
+  g.addGroup(0, iOut.length, 0);
+  g.addGroup(iOut.length, iIn.length, 1);
+  g.addGroup(iOut.length + iIn.length, iSide.length, 2);
+  g.computeVertexNormals();
+  return g;
+}
+
+// 单位正方形四角：TL(-1,1) TR(1,1) BR(1,-1) BL(-1,-1)；折痕 = TR—BL
+const TL = [-1, 1], TR = [1, 1], BR = [1, -1], BL = [-1, -1];
+const baseGeo = buildSlab(BR, TR, BL, 10);     // 右下半边：底面（外侧 = 魔法小猫）
+const flapGeo = buildSlab(TL, TR, BL, 30);     // 左上半边：折片（外侧 = OPEN）
+const flapRest = flapGeo.attributes.position.array.slice();
+
+/* ---------- 场景层级 ---------- */
+const floatGroup = new THREE.Group();     // 轻微漂浮
+const flipGroup = new THREE.Group();      // “翻到背面”：让魔法小猫正向朝向镜头
+const shuffleGroup = new THREE.Group();   // 抽签时的旋转动画
+const centerGroup = new THREE.Group();    // 让折合 / 展开状态都居中
+const paperRoot = new THREE.Group();      // 朝向 + 缩放
+scene.add(floatGroup); floatGroup.add(flipGroup); flipGroup.add(shuffleGroup); shuffleGroup.add(centerGroup); centerGroup.add(paperRoot);
+paperRoot.scale.setScalar(S);
+
+const baseMesh = new THREE.Mesh(baseGeo, [outerBaseMat, innerMat, edgeMat]);
+const hinge = new THREE.Group();          // 折痕铰链：位于内表面
+hinge.position.z = -T / 2;
+const flapMesh = new THREE.Mesh(flapGeo, [outerFlapMat, innerMat, edgeMat]);
+flapMesh.position.z = T / 2;
+hinge.add(flapMesh);
+paperRoot.add(baseMesh, hinge);
+for (const m of [baseMesh, flapMesh]) { m.castShadow = true; m.receiveShadow = true; }
+
+// 折痕处的圆弧折角（折合时填补两层之间的边缘，看起来像真实折过的纸）
+const AXIS = new THREE.Vector3(1, 1, 0).normalize();
+const creaseRoll = new THREE.Mesh(new THREE.CylinderGeometry(T, T, 2 * Math.SQRT2, 18, 1, true), edgeMat);
+creaseRoll.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), AXIS);
+creaseRoll.position.z = -T / 2;
+paperRoot.add(creaseRoll);
+
+/* ---------- 纹理 ---------- */
+function canvasTexture(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  return t;
+}
+function imageTexture(img) {
+  const t = new THREE.Texture(img);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.needsUpdate = true;
+  return t;
+}
+function prepInner(t) {
+  t.center.set(0.5, 0.5); t.rotation = THREE.MathUtils.degToRad(CONFIG.innerRotationDeg); return t;
+}
+const textures = { outer: null, inner: [null, null, null, null] };
+const usingPlaceholder = { outer: true, inner: [true, true, true, true] };
+
+function applyOuter(t) { textures.outer = t; outerBaseMat.map = t; outerFlapMat.map = t; outerBaseMat.needsUpdate = outerFlapMat.needsUpdate = true; }
+function applyInnerCurrent() { innerMat.map = textures.inner[current]; innerMat.needsUpdate = true; }
+
+/** 加载图片，并检测 WebGL 能否读取（file:// 下通常会被浏览器拦截） */
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 4;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 4, 4); x.getImageData(0, 0, 1, 1);
+        resolve(img);
+      } catch (e) { reject(new Error('blocked')); }
+    };
+    img.onerror = () => reject(new Error('missing'));
+    img.src = src;
+  });
+}
+
+/* ---------- 抽签 ---------- */
+let current = 0;
+function pickPrize(prev = -1) {
+  const w = CONFIG.weights.map((v, i) => (CONFIG.avoidRepeat && i === prev ? 0 : Math.max(0, v)));
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  let r = Math.random() * sum;
+  for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; }
+  return w.length - 1;
+}
+
+/* ---------- 氛围粒子 ---------- */
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const DOT = dotTexture();
+const AMB = 150;
+const ambGeo = new THREE.BufferGeometry();
+const ambPos = new Float32Array(AMB * 3), ambCol = new Float32Array(AMB * 3), ambSpd = new Float32Array(AMB);
+{
+  const cA = new THREE.Color('#ff9a3a'), cB = new THREE.Color('#b47cff');
+  for (let i = 0; i < AMB; i++) {
+    ambPos.set([(Math.random() - .5) * 11, (Math.random() - .5) * 7, -5 + Math.random() * 6], i * 3);
+    const c = Math.random() < .6 ? cA : cB; ambCol.set([c.r, c.g, c.b], i * 3);
+    ambSpd[i] = 0.08 + Math.random() * 0.22;
+  }
+}
+ambGeo.setAttribute('position', new THREE.BufferAttribute(ambPos, 3));
+ambGeo.setAttribute('color', new THREE.BufferAttribute(ambCol, 3));
+const ambPoints = new THREE.Points(ambGeo, new THREE.PointsMaterial({
+  size: 0.07, map: DOT, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(ambPoints);
+const EMBED = document.documentElement.classList.contains('embed');
+if (EMBED) controls.enabled = false;
+if (EMBED) ambPoints.visible = false;   // no floating sparks over the host page
+
+// 掀开时的魔法火花
+const BURST = 140;
+const burstGeo = new THREE.BufferGeometry();
+const bPos = new Float32Array(BURST * 3), bVel = new Float32Array(BURST * 3), bCol = new Float32Array(BURST * 3);
+burstGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+burstGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
+const burstMat = new THREE.PointsMaterial({ size: 0.09, map: DOT, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const burst = new THREE.Points(burstGeo, burstMat);
+burst.frustumCulled = false;
+scene.add(burst);
+let burstLife = 0;
+function emitBurst(hex) {
+  const c1 = new THREE.Color(hex), c2 = new THREE.Color('#ffffff'), c3 = new THREE.Color('#b47cff');
+  for (let i = 0; i < BURST; i++) {
+    const th = Math.random() * TAU, ph = Math.acos(2 * Math.random() - 1), sp = 1.4 + Math.random() * 2.4;
+    bPos.set([(Math.random() - .5) * .6, (Math.random() - .5) * .6, .2], i * 3);
+    bVel.set([Math.sin(ph) * Math.cos(th) * sp, Math.abs(Math.cos(ph)) * sp * .9 + .6, Math.sin(ph) * Math.sin(th) * sp * .5 + 1], i * 3);
+    const c = [c1, c1, c2, c3][i % 4]; bCol.set([c.r, c.g, c.b], i * 3);
+  }
+  burstGeo.attributes.color.needsUpdate = true;
+  burstLife = 1.8;
+}
+
+// 尖角光晕
+const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: DOT, color: 0xffa640, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(glowSprite);
+
+/* ===================================================================== *
+ *  状态与动画
+ * ===================================================================== */
+let active = !EMBED;                 // embedded: false while resting in the host's row (no hover, no drag, no float)
+let floatK = EMBED ? 0 : 1;          // embedded: hold still until the host reveals it, then ease the float in
+let fold = 1;                     // 1 = 折合，0 = 完全展开
+let state = 'closed';             // closed | opening | open | closing | shuffling | flipping
+let flipK = 0, flipped = false;   // 0 = OPEN 面朝前，1 = 小猫面朝前
+let hovering = false, hoverVal = 0;
+let isTouchUI = matchMedia('(hover: none)').matches;
+let lastCurl = -1, lastLift = -1, tipZ = 0;
+
+const ease = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+const tweens = new Set();
+let stillFrames = 0;
+function tween(dur, fn) {
+  return new Promise((res) => tweens.add({ t0: performance.now(), dur: dur * 1000, fn, res }));
+}
+function updateTweens(now) {
+  for (const tw of tweens) {
+    const p = Math.min(1, (now - tw.t0) / tw.dur);
+    tw.fn(p);
+    if (p >= 1) { tweens.delete(tw); tw.res(); }
+  }
+}
+
+/** 折片变形：opening 时整体卷曲 + hover 时尖角翘起 */
+function deformFlap(curl, lift) {
+  if (Math.abs(curl - lastCurl) < 1e-4 && Math.abs(lift - lastLift) < 1e-4) return;
+  lastCurl = curl; lastLift = lift;
+  const pos = flapGeo.attributes.position, a = pos.array, r = flapRest;
+  for (let i = 0; i < pos.count; i++) {
+    const x = r[i * 3], y = r[i * 3 + 1];
+    const s = (y - x) / 2;                                  // 0 折痕 → 1 尖角
+    const dTip = Math.hypot(x + 1, y - 1);                  // 到尖角的距离
+    const local = Math.max(0, 1 - dTip / 1.05);
+    a[i * 3 + 2] = r[i * 3 + 2] + curl * s * s + lift * local * local;
+  }
+  tipZ = curl + lift;
+  pos.needsUpdate = true;
+  flapGeo.computeVertexNormals();
+  flapGeo.computeBoundingSphere();
+}
+
+const ui = {
+  open: document.getElementById('btnOpen'),
+  draw: document.getElementById('btnDraw'),
+  flip: document.getElementById('btnFlip'),
+  view: document.getElementById('btnView'),
+  hint: document.getElementById('hint'),
+  result: document.getElementById('result'),
+  toast: document.getElementById('toast'),
+  drop: document.getElementById('drop'),
+};
+ui.hint.textContent = window.kujiT(isTouchUI ? 'hintTouch' : 'hint');
+
+let toastTimer;
+function toast(msg, ms = 2600) {
+  ui.toast.textContent = msg; ui.toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove('show'), ms);
+}
+function syncButtons() {
+  const busy = state === 'opening' || state === 'closing' || state === 'shuffling' || state === 'flipping';
+  ui.open.textContent = window.kujiT(state === 'open' || state === 'opening' ? 'close' : 'open');
+  ui.flip.textContent = window.kujiT(flipped ? 'flipBack' : 'flip');
+  ui.open.disabled = busy; ui.draw.disabled = busy; ui.flip.disabled = busy || state === 'open';
+  if (EMBED && parent !== window) parent.postMessage({ type:'kuji-state', open: state === 'open' || state === 'opening', flipped, busy,
+    canFlip: !(busy || state === 'open'), ready: !!window.__kujiReady, tex: !!window.__kujiTex, painted: !!window.__kujiPainted }, '*');
+}
+function showResult() {
+  const p = CONFIG.prizes[current];
+  ui.result.style.setProperty('--tag', p.color);
+  ui.result.innerHTML = `<b>${p.en}</b>` + (window.kujiLang === 'ja' ? `<span class="zh">${p.ja}</span>` : '');
+  ui.result.classList.add('show');
+}
+const hideResult = () => ui.result.classList.remove('show');
+
+async function setFlip(on) {
+  if (state !== 'closed' || flipped === on) return;
+  state = 'flipping'; hovering = false; flipped = on; syncButtons();
+  const from = flipK, to = on ? 1 : 0;
+  await tween(0.9, (p) => { flipK = lerp(from, to, ease(p)); });
+  state = 'closed'; syncButtons();
+}
+async function openPaper() {
+  if (flipped) await setFlip(false);
+  if (state !== 'closed') return;
+  state = 'opening'; hovering = false; syncButtons();
+  await tween(CONFIG.openDuration, (p) => { fold = 1 - ease(p); });
+  fold = 0; state = 'open'; syncButtons();
+  if (!active) return;                  // sent home while opening: no prize label
+  emitBurst(CONFIG.prizes[current].color);
+  showResult();
+}
+async function closePaper() {
+  if (state !== 'open') return;
+  state = 'closing'; hideResult(); syncButtons();
+  await tween(CONFIG.openDuration * 0.85, (p) => { fold = ease(p); });
+  fold = 1; state = 'closed'; syncButtons();
+}
+async function redraw() {
+  if (state === 'opening' || state === 'closing' || state === 'shuffling') return;
+  if (state === 'open') await closePaper();
+  if (flipped) await setFlip(false);
+  state = 'shuffling'; syncButtons();
+  let swapped = false;
+  await tween(1.0, (p) => {
+    const e = ease(p);
+    shuffleGroup.rotation.y = e * TAU;
+    shuffleGroup.position.y = Math.sin(p * Math.PI) * 0.22;
+    shuffleGroup.scale.setScalar(1 - Math.sin(p * Math.PI) * 0.08);
+    if (!swapped && p > 0.5) { swapped = true; current = pickPrize(current); applyInnerCurrent(); }
+  });
+  shuffleGroup.rotation.y = 0; shuffleGroup.position.y = 0; shuffleGroup.scale.setScalar(1);
+  state = 'closed'; syncButtons();
+  toast(window.kujiT('redrawn'));
+}
+async function resetView() {
+  const from = camera.position.clone(), to = homePosition().clone(), tFrom = controls.target.clone();
+  await tween(0.8, (p) => {
+    const e = ease(p);
+    camera.position.lerpVectors(from, to, e);
+    controls.target.lerpVectors(tFrom, new THREE.Vector3(), e);
+  });
+}
+
+/** Embedded: settle back to the resting pose (closed, front, home camera, no float) while the host glides it home. */
+async function toRest() {
+  active = false; hovering = false; controls.enabled = false; hideResult(); burstLife = Math.min(burstLife, 0.25);
+  const home = new THREE.Spherical().setFromVector3(homePosition().clone());
+  const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  let dTheta = home.theta - from.theta; dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));
+  const now = new THREE.Spherical();
+  tween(0.95, (p) => { if (active) return; const e = ease(p);     // swing round the slip, never through it
+    now.set(lerp(from.radius, home.radius, e), lerp(from.phi, home.phi, e), from.theta + dTheta * e);
+    camera.position.setFromSpherical(now).add(controls.target); });
+  while (!active && (state !== 'closed' || flipped)){            // also covers a flip, draw or open still under way
+    if (state === 'open') await closePaper();
+    else if (state === 'closed') await setFlip(false);
+    else await tween(0.05, () => {}); }
+}
+ui.open.addEventListener('click', () => (state === 'open' ? closePaper() : openPaper()));
+ui.draw.addEventListener('click', redraw);
+ui.view.addEventListener('click', resetView);
+ui.flip.addEventListener('click', () => setFlip(!flipped));
+addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLButtonElement) return;
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); state === 'open' ? closePaper() : openPaper(); }
+  else if (e.code === 'KeyR') redraw();
+  else if (e.code === 'KeyV') resetView();
+  else if (e.code === 'KeyF') setFlip(!flipped);
+});
+
+/* ---------- 拾取：尖角悬浮 / 点击 ---------- */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const tmpV = new THREE.Vector3();
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.intersectObjects([flapMesh, baseMesh], false)[0] || null;
+}
+function isTipHit(hit) {
+  if (!hit || hit.object !== flapMesh || hit.face.materialIndex !== 0) return false;
+  const p = flapMesh.worldToLocal(tmpV.copy(hit.point));
+  return (p.y - p.x) / 2 > CONFIG.tipZone;
+}
+
+const cvs = renderer.domElement;
+let down = null, dragging = false;
+cvs.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') isTouchUI = true;
+  down = { x: e.clientX, y: e.clientY, t: performance.now() }; dragging = false;
+});
+cvs.addEventListener('pointermove', (e) => {
+  if (down) {
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) dragging = true;
+    hovering = false; cvs.style.cursor = dragging ? 'grabbing' : cvs.style.cursor;
+    return;
+  }
+  const hit = pick(e);
+  hovering = state === 'closed' && isTipHit(hit);
+  cvs.style.cursor = hovering || (state === 'open' && hit) ? 'pointer' : 'grab';
+});
+cvs.addEventListener('pointerup', (e) => {
+  const wasTap = down && !dragging && performance.now() - down.t < 700;
+  down = null; dragging = false;
+  if (!wasTap) { cvs.style.cursor = 'grab'; return; }
+  const hit = pick(e);
+  if (state === 'closed') {
+    if (isTipHit(hit)) openPaper();
+    else if (hit) toast(window.kujiT('tapCorner'));
+  } else if (state === 'open' && hit) closePaper();
+});
+cvs.addEventListener('pointerleave', () => { hovering = false; down = null; });
+
+/* ---------- 拖拽载入真实图片 ---------- */
+let dragDepth = 0;
+addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; ui.drop.classList.add('show'); });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; ui.drop.classList.remove('show'); } });
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', async (e) => {
+  e.preventDefault(); dragDepth = 0; ui.drop.classList.remove('show');
+  const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+  let n = 0;
+  for (const f of files) {
+    const m = f.name.match(/[1-5]/);
+    if (!m) continue;
+    const url = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); });
+    try {
+      const tex = imageTexture(await loadImage(url));
+      const k = +m[0];
+      if (k === 5) { applyOuter(tex); usingPlaceholder.outer = false; }
+      else { textures.inner[k - 1] = prepInner(tex); usingPlaceholder.inner[k - 1] = false; }
+      n++;
+    } catch (_) { /* ignore */ }
+  }
+  applyInnerCurrent();
+  toast(n ? window.kujiT('loaded', n) : window.kujiT('noneLoaded'));
+});
+
+/* ---------- 尺寸 ---------- */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); stillFrames = 0;
+  if (!active) camera.position.copy(homePosition());   // resting in the host row: keep the slip fitted to the frame
+});
+
+/* ===================================================================== *
+ *  渲染循环
+ * ===================================================================== */
+const clock = new THREE.Clock();
+const scr = new THREE.Vector3(), scr2 = new THREE.Vector3(), nrm = new THREE.Vector3(), camDir = new THREE.Vector3();
+const FOLDED_ROLL = THREE.MathUtils.degToRad(CONFIG.foldedRollDeg);
+const OPEN_ROLL = THREE.MathUtils.degToRad(CONFIG.openRollDeg);
+// 折合状态下 paperRoot 的朝向取逆 = 让底面（外侧图原始方向）正对镜头，小猫即为正向
+const Q_ID = new THREE.Quaternion();
+const Q_BACK = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, FOLDED_ROLL, 'ZYX')).invert();
+const centroid = new THREE.Vector3();
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  updateTweens(performance.now());
+
+  // hover 缓动
+  const target = active && state === 'closed' ? (hovering ? 1 : isTouchUI ? 0.55 : 0) : 0;
+  hoverVal += (target - hoverVal) * (1 - Math.exp(-dt * 10));
+  U.uTime.value = t; U.uFold.value = fold; U.uHover.value = hoverVal;
+
+  // 折叠：沿 右上—左下 对角线旋转折片
+  hinge.quaternion.setFromAxisAngle(AXIS, -Math.PI * fold);
+  paperRoot.rotation.set(0, Math.PI, lerp(OPEN_ROLL, FOLDED_ROLL, fold), 'ZYX');
+  centerGroup.position.y = 0.6 * S * fold;
+  creaseRoll.visible = fold > 0.97;
+
+  // 翻面：绕三角形中心翻转，保持居中
+  flipGroup.quaternion.slerpQuaternions(Q_ID, Q_BACK, flipK);
+  centroid.set(1 / 3, -1 / 3, 0).multiplyScalar(S).applyQuaternion(paperRoot.quaternion).add(centerGroup.position);
+  flipGroup.position.copy(centroid).sub(centroid.clone().applyQuaternion(flipGroup.quaternion));
+
+  const curl = Math.sin(Math.PI * (1 - fold)) * 0.34;          // 掀开过程中纸张自然弯曲
+  const lift = hoverVal * 0.26 * (fold > 0.98 ? 1 : 0);        // 悬浮时尖角微微翘起
+  deformFlap(curl, lift);
+
+  // 漂浮
+  if (EMBED) floatK += ((active ? 1 : 0) - floatK) * (1 - Math.exp(-dt * 3));
+  floatGroup.position.y = Math.sin(t * 1.1) * 0.05 * floatK;
+  floatGroup.rotation.x = Math.sin(t * 0.8) * 0.035 * floatK;
+  floatGroup.rotation.z = Math.sin(t * 0.6) * 0.02 * floatK;
+
+  // 氛围粒子
+  for (let i = 0; i < AMB; i++) {
+    ambPos[i * 3 + 1] += ambSpd[i] * dt;
+    ambPos[i * 3] += Math.sin(t * 0.6 + i) * 0.0015;
+    if (ambPos[i * 3 + 1] > 3.6) ambPos[i * 3 + 1] = -3.6;
+  }
+  ambGeo.attributes.position.needsUpdate = true;
+
+  // 火花
+  if (burstLife > 0) {
+    burstLife -= dt;
+    for (let i = 0; i < BURST; i++) {
+      bVel[i * 3 + 1] -= 2.4 * dt;
+      for (let k = 0; k < 3; k++) { bVel[i * 3 + k] *= 0.985; bPos[i * 3 + k] += bVel[i * 3 + k] * dt; }
+    }
+    burstGeo.attributes.position.needsUpdate = true;
+    burstMat.opacity = Math.min(1, burstLife / 1.2);
+  } else burstMat.opacity = 0;
+
+  controls.update();
+  followLights();
+
+  // 尖角提示：光晕 + 文字气泡
+  scene.updateMatrixWorld();
+  const tipW = flapMesh.localToWorld(scr.set(-1, 1, T / 2 + tipZ));
+  nrm.set(0, 0, 1).transformDirection(flapMesh.matrixWorld);
+  camDir.subVectors(camera.position, tipW).normalize();
+  const facing = THREE.MathUtils.smoothstep(nrm.dot(camDir), 0.05, 0.3);
+  const vis = hoverVal * facing;
+  glowSprite.position.copy(tipW).addScaledVector(camDir, 0.06);
+  glowSprite.scale.setScalar(0.5 + Math.sin(t * 5) * 0.045);
+  glowSprite.material.opacity = vis * 0.9;
+
+  const tipS = tipW.clone().project(camera);
+  const cenS = paperRoot.localToWorld(scr2.set(1 / 3, -1 / 3, 0)).project(camera);
+  const hx = (tipS.x * .5 + .5) * innerWidth, hy = (-tipS.y * .5 + .5) * innerHeight;
+  let dx = hx - (cenS.x * .5 + .5) * innerWidth, dy = hy - (-cenS.y * .5 + .5) * innerHeight;
+  const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+  const bob = Math.sin(t * 4) * 3;
+  ui.hint.style.opacity = Math.min(1, vis * 1.4).toFixed(3);
+  ui.hint.style.transform = `translate(${hx + dx * (46 + bob)}px, ${hy + dy * (46 + bob)}px) translate(-50%,-50%) scale(${0.9 + vis * 0.1})`;
+
+  // Resting in the host row nothing moves, so after a moment stop redrawing the same picture.
+  const still = EMBED && !active && window.__kujiPainted && !tweens.size && floatK < 1e-3 && hoverVal < 1e-3 && burstLife <= 0;
+  stillFrames = still ? stillFrames + 1 : 0;
+  if (stillFrames < 90) renderer.render(scene, camera);
+  if (EMBED && window.__kujiTex && !window.__kujiPainted){ window.__kujiPainted = true; syncButtons(); }   // first frame drawn with the real artwork
+  requestAnimationFrame(frame);
+}
+
+/* ===================================================================== *
+ *  启动
+ * ===================================================================== */
+async function init() {
+  // 等字体就绪后再画占位图（最多等 2.5 秒）
+  try {
+    await Promise.race([
+      Promise.all([
+        document.fonts.load(`900 60px "Noto Sans JP"`, '三等賞二等賞特賞また次回'),
+      ]),
+      new Promise((r) => setTimeout(r, 2500)),
+    ]);
+  } catch (_) {}
+
+  const placeholderOuter = canvasTexture(drawOuterPlaceholder());
+  const placeholderInner = [0, 1, 2, 3].map((i) => prepInner(canvasTexture(drawInnerPlaceholder(i))));
+  applyOuter(placeholderOuter);
+  textures.inner = placeholderInner.slice();
+  current = pickPrize();
+  applyInnerCurrent();
+
+  syncButtons();
+  window.__kujiReady = true;
+  // Still frame for the portfolio's preview image: render once and read the canvas in the same task.
+  window.__kujiSnapshot = () => { fold = 1; stillFrames = 0; frame(); return renderer.domElement.toDataURL('image/png'); };
+  syncButtons();
+  requestAnimationFrame(frame);
+  toast(window.kujiT('intro'), 3600);
+
+  // 尝试加载 CONFIG 中的真实图片
+  if (CONFIG.usePlaceholders) return;
+  const jobs = [];
+  let blocked = 0, missing = 0;
+  const tryLoad = (src, onOk) => src && jobs.push(loadImage(src).then((img) => onOk(imageTexture(img)))
+    .catch((err) => { err.message === 'blocked' ? blocked++ : missing++; }));
+  tryLoad(CONFIG.outerTexture, (t) => { applyOuter(t); usingPlaceholder.outer = false; });
+  CONFIG.innerTextures.forEach((src, i) => tryLoad(src, (t) => { textures.inner[i] = prepInner(t); usingPlaceholder.inner[i] = false; }));
+  await Promise.all(jobs);
+  applyInnerCurrent();
+  window.__kujiTex = true; document.documentElement.classList.add('tex-ready'); syncButtons();   // real artwork is on the slip (or loading finished)
+  if (blocked) toast(window.kujiT('blocked'), 6500);
+  else if (missing) toast(window.kujiT('missing', missing), 4000);
+}
+init();
+addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'aki-kuji'){
+    const c = e.data.cmd;
+    if (c === 'open') state === 'open' ? closePaper() : openPaper();
+    else if (c === 'draw') redraw();
+    else if (c === 'flip') setFlip(!flipped);
+    else if (c === 'view') resetView();
+    else if (c === 'state') syncButtons();
+    else if (c === 'reveal') { active = true; controls.enabled = true; }
+    else if (c === 'rest') toRest();
+    return; }
+  if (e.data && e.data.type === 'aki-theme'){   // the host's palette
+    document.documentElement.style.setProperty('--hint-bg', e.data.bg); document.documentElement.style.setProperty('--hint-fg', e.data.fg); return; }
+  if (!e.data || e.data.type !== 'aki-lang') return;
+  window.kujiLang = e.data.lang === 'ja' || e.data.lang === 'jp' ? 'ja' : 'en';
+  window.kujiApplyStatic(); ui.hint.textContent = window.kujiT(isTouchUI ? 'hintTouch' : 'hint'); syncButtons();
+  if (ui.result.classList.contains('show')) showResult();
+});
+</script>
+</body>
+</html>
