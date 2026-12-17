@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<script>document.documentElement.dataset.palette = '1';</script>
 <title>AKI Portfolio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,17 +30,13 @@
   --logo:currentColor; --logo-dark:currentColor; --title:var(--pine); --title-dark:#FFFFFF; --hero:#FFFFFF;
   color-scheme:light;
 }
-/* ---------- Palette candidates (compared with the switcher at the bottom left) ----------
+/* ---------- Palette: Set 1 (applied by the one-line script at the top) ----------
    Each set has three roles, as specified:  --bg  the main background (pages, the Video room, fog tint),
    --layer  everything that sits on the background (home Introduction panel, cards, image placeholders,
    buttons, the cover title pill, video thumbnails), and  --ink  all text, the logo, menu and titles.
    Hex values are approximate on-screen equivalents of the Pantone references. */
 html[data-palette="1"]{   /* 14-4315 TCX Sea Angel · 18-4143 TCX Super Sonic · 12-0645 TN Lemon Tonic */
   --bg:#98BFCB; --layer:#3073B7; --ink:#FCF951; --pine-rgb:252,249,81; --harbor-rgb:48,115,183; --fog:#98BFCB; }
-html[data-palette="2"]{   /* 14-0434 TCX Green Banana · 13-4306 TCX Ice Melt · 17-1563 TCX Cherry Tomato */
-  --bg:#BABC72; --layer:#D3E4F1; --ink:#EB3C27; --pine-rgb:235,60,39; --harbor-rgb:211,228,241; --fog:#BABC72; }
-html[data-palette="3"]{   /* P 7-9 U soft beige · P 109-10 U pale sky · P 101-16 U cool brown (estimates) */
-  --bg:#E4D8C6; --layer:#A9C6E0; --ink:#5B4A42; --pine-rgb:91,74,66; --harbor-rgb:169,198,224; --fog:#E4D8C6; }
 html[data-palette]{
   --soft:color-mix(in srgb, var(--ink) 76%, var(--bg));
   --mist:var(--bg); --mist-deep:var(--layer); --paper:var(--layer);
@@ -64,31 +61,13 @@ html[data-palette] .vthumb, html[data-palette] .vrow .vr-thumb{ background:var(-
 html[data-palette] .vlist, html[data-palette] .vrow{ border-color:rgba(var(--pine-rgb),.25); }
 html[data-palette] .btn{ background:var(--layer); color:var(--ink); }
 html[data-palette] .btn:hover{ background:var(--ink); color:var(--layer); }
-/* Where each palette shows itself: logo, page titles, the hero line and the Introduction title. */
+/* Where the palette shows itself: logo, page titles, the hero line and the Introduction title. */
 .site-header{ --logo-c:var(--logo); }
 body.hdr-over .site-header, body.on-home .site-header, body.on-video .site-header{ --logo-c:var(--logo-dark); }
 .head h1, .head h2, .name, .ph-cat-head h1, .form h2, .ph-next .t{ color:var(--title); }
 .hero h1{ color:var(--hero); }
 .st-title{ color:var(--title-dark); }
 .vp-text h2{ color:var(--title-dark); }
-/* Palette switcher (temporary, for choosing) */
-.pal{ position:fixed; left:max(12px, env(safe-area-inset-left,0px)); bottom:calc(12px + env(safe-area-inset-bottom,0px)); z-index:350;
-  display:flex; flex-direction:column; gap:8px; max-width:calc(100vw - 24px); padding:10px; border-radius:14px; color:#17242b;
-  background:rgba(250,250,248,.9); border:1px solid rgba(0,0,0,.08); box-shadow:0 14px 40px -18px rgba(0,0,0,.45);
-  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); font-family:var(--f-body); font-size:12px; line-height:1.35; }
-.pal-row{ display:flex; flex-wrap:wrap; gap:6px; }
-.pal-btn{ display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:6px 10px 6px 8px; border-radius:9px; border:1px solid rgba(0,0,0,.1); background:#fff; font-size:12px; font-weight:500; }
-.pal-btn[aria-pressed="true"]{ border-color:#17242b; box-shadow:inset 0 0 0 1px #17242b; }
-.pal-sw{ display:inline-flex; }
-.pal-sw i{ width:14px; height:14px; border-radius:50%; margin-left:-4px; box-shadow:0 0 0 1.5px #fff; }
-.pal-sw i:first-child{ margin-left:0; }
-.pal-info{ display:grid; grid-template-columns:auto 1fr; gap:3px 10px; padding:2px 4px 0; font-size:11px; color:#3a464c; }
-.pal-info b{ font-family:var(--f-mono); font-weight:500; font-size:10.5px; color:#17242b; }
-.pal-info .sq{ display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; box-shadow:0 0 0 1px rgba(0,0,0,.12); }
-.pal-note{ font-size:10.5px; color:#5b666b; padding:0 4px; }
-.pal-min{ position:absolute; top:6px; right:6px; width:26px; height:26px; border-radius:7px; font-size:14px; color:#3a464c; }
-.pal.min .pal-info, .pal.min .pal-note{ display:none; }
-.pal-head{ display:flex; align-items:center; gap:8px; padding:0 30px 0 4px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#5b666b; }
 html[lang="ja"]{ --f-display:"Shippori Mincho","Cormorant Garamond",Georgia,serif; }
 *,*::before,*::after{ box-sizing:border-box; }
 [hidden]{ display:none!important; }
@@ -670,13 +649,6 @@ html[lang="ja"] .form h2{ font-weight:500; font-size:1.6rem; }
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </svg>
 
-<aside class="pal" id="pal" aria-label="Palette comparison">
-  <div class="pal-head">Palette</div>
-  <button type="button" class="pal-min" id="pal-min" aria-label="Collapse palette details" aria-expanded="true">–</button>
-  <div class="pal-row" id="pal-row" role="group" aria-label="Choose a palette"></div>
-  <div class="pal-info" id="pal-info"></div>
-  <p class="pal-note">Hex values are approximate screen equivalents of the Pantone references.</p>
-</aside>
 <div class="loader" id="loader" hidden aria-hidden="true"><div class="ld-in"><span class="ld-mark" id="ld-mark"></span><span class="ld-bar"><span class="ld-fill" id="ld-fill"></span></span></div></div>
 <a class="skip" href="#main" id="skip" data-i18n="skip">Skip to content</a>
 
@@ -1957,30 +1929,11 @@ function showRoute(page, sub, key, animate){ curKey = key;
 window.addEventListener('hashchange', route);
 
 /* ================= Init ================= */
-/* Palette switcher (temporary): applies one of the candidate palettes to the whole site, including the
-   WebGL fog tint, and remembers the choice in this browser. Swatch hex values are approximate. */
-const PALETTES = [
-  { id:'0', name:'Current', sw:['#EDF1EF', '#17322B', '#34434F'], refs:[] },
-  { id:'1', name:'Set 1', sw:['#98BFCB', '#3073B7', '#FCF951'], refs:[['14-4315 TCX', 'Sea Angel · background', '#98BFCB'], ['18-4143 TCX', 'Super Sonic · layers', '#3073B7'], ['12-0645 TN', 'Lemon Tonic · text', '#FCF951']] },
-  { id:'2', name:'Set 2', sw:['#BABC72', '#D3E4F1', '#EB3C27'], refs:[['14-0434 TCX', 'Green Banana · background', '#BABC72'], ['13-4306 TCX', 'Ice Melt · layers', '#D3E4F1'], ['17-1563 TCX', 'Cherry Tomato · text', '#EB3C27']] },
-  { id:'3', name:'Set 3', sw:['#E4D8C6', '#A9C6E0', '#5B4A42'], refs:[['P 7-9 U', 'soft beige · background (est.)', '#E4D8C6'], ['P 109-10 U', 'pale sky · layers', '#A9C6E0'], ['P 101-16 U', 'cool brown · text (est.)', '#5B4A42']] }
-];
-(function palettes(){ const row = $('#pal-row'), info = $('#pal-info'), pal = $('#pal');
-  row.innerHTML = PALETTES.map(p => `<button type="button" class="pal-btn" data-p="${p.id}" aria-pressed="false"><span class="pal-sw">${p.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${p.name}</button>`).join('');
+// The home mist takes its fog and rising colours from the palette.
+(function paletteMist(){ const css = getComputedStyle(document.documentElement);
   const hexToVec = h => { h = h.trim().replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
-  function apply(id){ const p = PALETTES.find(x => x.id === id) || PALETTES[0];
-    if (p.id === '0') delete document.documentElement.dataset.palette; else document.documentElement.dataset.palette = p.id;
-    lives.forEach(o => { if (o.loaded) pieceTheme(o); });
-    $$('.pal-btn', row).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p.id)));
-    info.innerHTML = p.refs.length ? p.refs.map(([code, name, hex]) => `<b><span class="sq" style="background:${hex}"></span>${code}</b><span>${name} · ${hex}</span>`).join('')
-      : '<b>Current</b><span>The site’s existing mist and pine colours.</span>';
-    mist.fogC = hexToVec(getComputedStyle(document.documentElement).getPropertyValue('--fog') || '#BDCCC7');
-    mist.riseC = hexToVec(getComputedStyle(document.documentElement).getPropertyValue('--harbor') || '#34434F');
-    try { localStorage.setItem('aki-palette', p.id); } catch (e) {} }
-  row.addEventListener('click', e => { const b = e.target.closest('.pal-btn'); if (b) apply(b.dataset.p); });
-  $('#pal-min').addEventListener('click', () => { const min = pal.classList.toggle('min'); $('#pal-min').textContent = min ? '+' : '–'; $('#pal-min').setAttribute('aria-expanded', String(!min)); });
-  let saved = '0'; try { saved = localStorage.getItem('aki-palette') || '0'; } catch (e) {}
-  apply(saved);
+  mist.fogC = hexToVec(css.getPropertyValue('--fog') || '#BDCCC7');
+  mist.riseC = hexToVec(css.getPropertyValue('--harbor') || '#34434F');
 })();
 /* Loading screen, shown only when the site is first opened on the home page. Progress follows real
    readiness (fonts, then the first clip's first frame) with a 1.6 s minimum so the moment reads, and
